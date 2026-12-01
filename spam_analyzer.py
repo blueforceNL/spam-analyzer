@@ -101,11 +101,14 @@ def bs_extract_text_from_html(html):
 def purge_mail_message_analysis_from_database(mail_id):
 	# We must start by removing any referencing foreign keys.
 	try:
-		# Delete entries with this mail ID from the attachment upload queue. FIXME: should be more universal, whatever type of queues are used by the user.
+		# Delete entries with this mail ID from the external upload queue. FIXME: should be more universal, whatever type of queues are used by the user.
 		execute_mutation_sql_query(database, "DELETE FROM upload_queue WHERE mail_id = %s", (mail_id,))
 
 		# Delete entries with this mail ID from the attachment upload queue.
 		execute_mutation_sql_query(database, "DELETE FROM attachment_upload_queue WHERE mail_id = %s", (mail_id,))
+
+		# Delete entries with this mail ID from the inactive enricher queue.
+		execute_mutation_sql_query(database, "DELETE FROM inactive_enricher_queue WHERE mail_id = %s", (mail_id,))
 
 		# Delete entries with this mail ID from the enricher queue.
 		execute_mutation_sql_query(database, "DELETE FROM enricher_queue WHERE mail_id = %s", (mail_id,))
