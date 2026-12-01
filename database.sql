@@ -179,6 +179,7 @@ CREATE TABLE mail_attachment_link(
 	attachment_id INT NOT NULL,
 	filename VARCHAR(80),		# We truncate the filename after this length. https://community.spiceworks.com/topic/285003-max-character-length-for-email-attachment-name says it is a reasonable length.
 	filename_on_disk VARCHAR(128) NOT NULL,
+	content_type TEXT,
 	PRIMARY KEY(id),
 	FOREIGN KEY(mail_id) REFERENCES analyzed_mail(id),
 	FOREIGN KEY(attachment_id) REFERENCES potentially_malicious_attachments(id)
@@ -252,7 +253,7 @@ CREATE TABLE mail_classifications(
 # Implemented classifications in the classifier. They must be present in the database beforehand.
 INSERT INTO mail_classifications (name,description,store_message_file) VALUES ("scam_generic","Common Bitcoin scam mails about hacked accounts or fake blackmail",0);
 INSERT INTO mail_classifications (name,description,store_message_file) VALUES ("advertisement","Collection of unwanted advertisement mails, for example about viagra",0);
-INSERT INTO mail_classifications (name,description,store_message_file) VALUES ("heuristic","Detection of spam mails using heuristics and scoring",0);
+INSERT INTO mail_classifications (name,description,store_message_file) VALUES ("heuristic","Detection of spam mails using heuristics and scoring",1);
 
 # Stores links between a mail message and a classifier detection.
 CREATE TABLE mail_classifications_link(

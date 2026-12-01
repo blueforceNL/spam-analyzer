@@ -320,7 +320,9 @@ if debug:
 			# Print basic information about attachments and their mime type.
 			if "attachments" in result:
 				for att in result["attachments"]:
-					logger.info("Attachment #%i -> Filename: %s, MIME-type: %s, Size in bytes: %i" % (att_i, att["filename"] if "filename" in att else "", att["mime_type"], att["size"]))
+					att_filename = att["filename"] if "filename" in att else ""
+					att_content_type = att["content_type"] if "content_type" in att else ""
+					logger.info("Attachment #%i -> Filename: %s, MIME-type: %s, Size in bytes: %i, Content-Type: %s" % (att_i, att_filename, att["mime_type"], att["size"], att_content_type))
 					att_i += 1
 					if args.store_attachments:
 						logger.info("--> Dumped attachment to file: %s" % att["filename"])
@@ -669,9 +671,13 @@ else:
 									# Also remove double dot patterns, replace them with an underscore.
 									disk_attachment_filename = disk_attachment_filename.replace("/", "%2F").replace("..", "_")[:127]
 
+									# Attachments are stored as a part inside a multipart message and the sender by convention must include a Content-Type header.
+									# This value can be played with and a mismatch between computed MIME-type and specified Content-Type header value is suspicious.
+									attachment_content_type = attach_obj["content_type"] if "content_type" in attach_obj else ""
+
 									# Now insert a new link between the selected or inserted attachment and the current mail message entry. We specify the filename here because the same attachment can have a different (relevant) filename in different messages.
-									query = "INSERT INTO mail_attachment_link (mail_id,attachment_id,filename,filename_on_disk) VALUES (%s,%s,%s,%s)"
-									execute_mutation_sql_query(database, query, (inserted_mail_id, attachment_id, attachment_filename, disk_attachment_filename))
+									query = "INSERT INTO mail_attachment_link (mail_id,attachment_id,filename,filename_on_disk,content_type) VALUES (%s,%s,%s,%s,%s)"
+									execute_mutation_sql_query(database, query, (inserted_mail_id, attachment_id, attachment_filename, disk_attachment_filename, attachment_content_type))
 
 									# Write the attachment payload to disk.
 									with open(os.path.join(attachments_dir, disk_attachment_filename), 'wb') as attachment_file:
