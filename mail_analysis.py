@@ -60,7 +60,7 @@ potentially_malicious_mime_types = [
 ]
 
 # Analyzes an attachment in an incoming email and returns the analysis result dictionary.
-def analyze_attachment(attachment_bytes):
+def analyze_attachment(attachment_bytes, content_type):
 	# Use the magic library to identify the attachment file type and see if we want to process it further.
 	mime_type = magic.from_buffer(attachment_bytes, mime=True)
 
@@ -72,7 +72,8 @@ def analyze_attachment(attachment_bytes):
 	result["sha256"] = hashlib.sha256(attachment_bytes).hexdigest()
 
 	# Check whether the MIME type of the attachment is one that we consider potentially malicious and want to analyze further.
-	if mime_type in potentially_malicious_mime_types:
+	# A mismatch between the content type given by the part's Content-Type header and the calculated MIME-type is also reason to analyze further.
+	if mime_type in potentially_malicious_mime_types or mime_type != content_type:
 		# Files in the potentially malicious mime types list are always submitted for analysis in the sandbox.
 		result["requires_analysis"] = True
 	else:
@@ -234,11 +235,14 @@ def parse_multipart_message(message, bounced):
 			# Perform initial analysis on attachment to decide whether it is malicious.
 			if attachment_bytes is None:
 				continue
-			attachment_result = analyze_attachment(attachment_bytes)
+			attachment_result = analyze_attachment(attachment_bytes, ctype)
 
 			# Add some basic metadata to the attachment.
 			attachment_result["size"] = len(attachment_bytes)
 			attachment_result["payload"] = attachment_bytes
+
+			# Add content type as specified inside part to the result, we would like to check if the content types have a mismatch.
+			attachment_result["content_type"] = ctype
 
 			# Store the attachment filename if specified.
 			attachment_filename = part.get_filename()
