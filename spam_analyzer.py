@@ -301,11 +301,72 @@ if debug:
 				logger.info("Email domain: %s" % mail_parts[1].strip("<>"))
 
 			# Print analysis results.
-			logger.info("Date: %s, Sender IP: %s, Subject: %s" % (mail_date_str, sender_ip, truncated_subject))
-			logger.info("Sender: %s, Recipient: %s, Size in bytes: %i, Body length: %i" % (result["sender"], result["recipient"], result["size"], len(result["body"])))
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Dumping basic metadata")
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Analysis time: %i ms" % analysis_milliseconds)
+			logger.info("Date: %s" % mail_date_str)
+			logger.info("Sender IP: %s" % sender_ip)
+			logger.info("Subject: %s" % truncated_subject)
+			logger.info("Sender: %s" % result["sender"])
+			logger.info("Recipient: %s" % result["recipient"])
+			logger.info("CC: %s" % (result["cc"] if "cc" in result else ""))
+			logger.info("Size in bytes: %i" % result["size"])
+			logger.info("Body length: %i" % len(result["body"]))
+			logger.info("Potentially malicious: %s" % ("yes, will be scheduled for classification" if result["potentially_malicious"] else "no, will be discarded"))
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Dumping common header values")
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Message-ID: %s" % (result["message_id"] if "message_id" in result else ""))
+			logger.info("X-Mailer: %s" % (result["x_mailer"] if "x_mailer" in result else ""))
+			logger.info("User-Agent: %s" % (result["user_agent"] if "user_agent" in result else ""))
+			logger.info("-------------------------------------------------------------------------------------")
 			attachment_count = len(result["attachments"]) if "attachments" in result else 0
-			logger.info("# Attachments: %i, Malicious: %s, Analysis time: %i ms" % (attachment_count, "yes" if result["potentially_malicious"] else "no", analysis_milliseconds))
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Dumping attachment information")
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("%i attachments extracted" % attachment_count)
+
+			# Print basic information about attachments and their mime type.
 			att_i = 1
+			if "attachments" in result:
+				for att in result["attachments"]:
+					att_filename = att["filename"] if "filename" in att else ""
+					att_content_type = att["content_type"] if "content_type" in att else ""
+					logger.info("Attachment #%i -> Filename: %s, MIME-type: %s, Size in bytes: %i, Content-Type: %s" % (att_i, att_filename, att["mime_type"], att["size"], att_content_type))
+					att_i += 1
+					if args.store_attachments:
+						logger.info("--> Dumped attachment to file: %s" % att["filename"])
+
+						# If requested, write the attachment into a file in the current working directory, given by filename specified in the mail.
+						# This option is only available io manual analysis mode, specifying a single mail message file.
+						with open(att["filename"], 'wb') as attachment_file:
+							attachment_file.write(att["payload"].replace("..", "_").replace("/", "_"))
+
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Dumping observables extracted from the email message")
+			logger.info("-------------------------------------------------------------------------------------")
+
+			# Print extracted URLs.
+			if "extracted_urls" in result:
+				for url in result["extracted_urls"]:
+					logger.info("Extracted URL: %s" % url)
+				total_urls = result["total_scanned_urls"] if "total_scanned_urls" in result else 0
+				logger.info("Found %i URLs for analysis (%i URLs found in total, but filtered)." % (len(result["extracted_urls"]), total_urls))
+
+			# Print extracted BTC addresses.
+			if "extracted_btc" in result:
+				for btc in result["extracted_btc"]:
+					logger.info("Extracted BTC address: %s" % btc)
+
+			# Print extracted IP-addresses if any.
+			if "extracted_ips" in result:
+				for ip in result["extracted_ips"]:
+					logger.info("Extracted IP address: %s" % ip)
+
+			logger.info("-------------------------------------------------------------------------------------")
+			logger.info("Other findings")
+			logger.info("-------------------------------------------------------------------------------------")
 
 			# Check whether the message was bounced or not. We print this information and the original headers if requested.
 			if result["bounced"] and "bounced_subject" in result:
@@ -325,38 +386,6 @@ if debug:
 					logger.info("Message body (text parsed from HTML): %s" % bs_extract_text_from_html(base64.b64decode(result["body"])))
 				else:
 					logger.info("Message body (decoded): %s" % base64.b64decode(result["body"]))
-
-			# Print basic information about attachments and their mime type.
-			if "attachments" in result:
-				for att in result["attachments"]:
-					att_filename = att["filename"] if "filename" in att else ""
-					att_content_type = att["content_type"] if "content_type" in att else ""
-					logger.info("Attachment #%i -> Filename: %s, MIME-type: %s, Size in bytes: %i, Content-Type: %s" % (att_i, att_filename, att["mime_type"], att["size"], att_content_type))
-					att_i += 1
-					if args.store_attachments:
-						logger.info("--> Dumped attachment to file: %s" % att["filename"])
-
-						# If requested, write the attachment into a file in the current working directory, given by filename specified in the mail.
-						# This option is only available io manual analysis mode, specifying a single mail message file.
-						with open(att["filename"], 'wb') as attachment_file:
-							attachment_file.write(att["payload"].replace("..", "_").replace("/", "_"))
-
-			# Print extracted URLs.
-			if "extracted_urls" in result:
-				for url in result["extracted_urls"]:
-					logger.info("Extracted URL: %s" % url)
-				total_urls = result["total_scanned_urls"] if "total_scanned_urls" in result else 0
-				logger.info("Found %i URLs for analysis (%i URLs found in total, but filtered)." % (len(result["extracted_urls"]), total_urls))
-
-			# Print extracted BTC addresses.
-			if "extracted_btc" in result:
-				for btc in result["extracted_btc"]:
-					logger.info("Extracted BTC address: %s" % btc)
-
-			# Print extracted IP-addresses if any.
-			if "extracted_ips" in result:
-				for ip in result["extracted_ips"]:
-					logger.info("Extracted IP address: %s" % ip)
 
 		# Print final message.
 		logger.info("Analysis completed!")

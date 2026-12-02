@@ -349,6 +349,10 @@ def analyze_mail_message(msg_bytes, dnsfilter_domain_rankings, total_num_url_thr
 		# Not sure what breaks if the sender isn't present in the output so keep it empty for now.
 		result["sender"] = ""
 
+	# Some spam emails are sent to a batch of recipients in the CC list.
+	if "CC" in message:
+		result["cc"] = message["CC"]
+
 	# Parse and decode subject header, which is sometimes missing or contains non-ascii characters.
 	if message["Subject"] is not None:
 		# First extract the subject and encoding. Most of the time it will work just fine, but every now and then an invalid UTF-8
@@ -362,6 +366,18 @@ def analyze_mail_message(msg_bytes, dnsfilter_domain_rankings, total_num_url_thr
 			result["subject"] = str(email.header.make_header(subj))
 	else:
 		result["subject"] = ""
+
+	# Parse other headers present in many mails such as X-Mailer. Detection can be done on these fields.
+	if "X-Mailer" in message:
+		result["x_mailer"] = message["X-Mailer"]
+
+	# Message ID is a header usually present in email and it should contain the sender domain.
+	if "Message-ID" in message:
+		result["message_id"] = message["Message-ID"]
+
+	# User-Agent is known from HTTP requests but mail clients also sometimes use it. Certainly not present in every mail but it gives us some information.
+	if "User-Agent" in message:
+		result["user_agent"] = message["User-Agent"]
 
 	# Parse the date if possible: mail clients are free to do whatever they want with this field so if it is incorrect, we will ignore it.
 	try:
