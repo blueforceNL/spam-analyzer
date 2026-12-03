@@ -135,6 +135,10 @@ CREATE TABLE analyzed_mail(
 	total_scanned_urls INT NOT NULL,
 	sender_ip INT UNSIGNED,
 	upload_processed TINYINT NOT NULL DEFAULT 0,
+	cc TEXT,
+	x_mailer TEXT,
+	message_id TEXT,
+	user_agent TEXT,
 	PRIMARY KEY(id),
 	FOREIGN KEY(domain_id) REFERENCES domains(id),
 	UNIQUE(filename)

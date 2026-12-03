@@ -596,11 +596,17 @@ else:
 						else:
 							truncated_sender = result["sender"]
 
+						# Set remaining header values in NULL-able variables.
+						cc = result["cc"] if "cc" in result else None
+						message_id = result["message_id"] if "message_id" in result else None
+						x_mailer = result["x_mailer"] if "x_mailer" in result else None
+						user_agent = result["user_agent"] if "user_agent" in result else None
+
 						# We catch the exception thrown here if any, because the analyzed_mail table has a unique constraint on filename to counter duplicate entries.
 						# After purging everything from the database, this should not happen anymore, but we will keep the check in case I made a mistake above.
 						try:
-							query = "INSERT INTO analyzed_mail (timestamp,filename,md5_hash,potentially_malicious,sender,recipient,subject,bounced_subject,mail_timestamp,size,num_attachments,body_length,analysis_time,domain_id,total_scanned_urls,sender_ip) VALUES (%s,%s,X%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,INET_ATON(%s))"
-							inserted_mail_id = execute_mutation_sql_query(database, query, (ast_string, mail_filename, msg_md5, 1 if result["potentially_malicious"] else 0, truncated_sender, truncated_recipient, truncated_subject, truncated_bounced_subject, mail_date_str, result["size"], attachment_count, result["body_length"], analysis_milliseconds, domain_id, total_urls, sender_ip))
+							query = "INSERT INTO analyzed_mail (timestamp,filename,md5_hash,potentially_malicious,sender,recipient,subject,bounced_subject,mail_timestamp,size,num_attachments,body_length,analysis_time,domain_id,total_scanned_urls,sender_ip,cc,message_id,x_mailer,user_agent) VALUES (%s,%s,X%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,INET_ATON(%s),%s,%s,%s,%s)"
+							inserted_mail_id = execute_mutation_sql_query(database, query, (ast_string, mail_filename, msg_md5, 1 if result["potentially_malicious"] else 0, truncated_sender, truncated_recipient, truncated_subject, truncated_bounced_subject, mail_date_str, result["size"], attachment_count, result["body_length"], analysis_milliseconds, domain_id, total_urls, sender_ip, cc, message_id, x_mailer, user_agent))
 						except Exception as e:
 							# Analysis failed, so move the mail message file to the faild analysis directory for further inspection.
 							total_mails_failed += 1
