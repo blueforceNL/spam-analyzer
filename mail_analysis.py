@@ -369,9 +369,10 @@ def analyze_mail_message(msg_bytes, dnsfilter_domain_rankings, total_num_url_thr
 
 	# Parse other headers present in many mails such as X-Mailer. Detection can be done on these fields.
 	if "X-Mailer" in message:
-		result["x_mailer"] = message["X-Mailer"]
+		result["x_mailer"] = str(email.header.make_header(email.header.decode_header(message["X-Mailer"])))
 
-	# Message ID is a header usually present in email and it should contain the sender domain.
+	# Message ID is a header usually present in email and it should contain the sender domain. If the right part of the message ID does not contain
+	# the sender domain, it is a sign of a poorly configured or malicious sending system (https://emailheaderanalyzer.com/blog/email-header-fields/message-id).
 	if "Message-ID" in message:
 		result["message_id"] = message["Message-ID"]
 
